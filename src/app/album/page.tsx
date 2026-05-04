@@ -202,14 +202,28 @@ export default function Album() {
       };
 
       const capturePage = async (elementId: string) => {
-        const el = document.getElementById(elementId);
+        let el = document.getElementById(elementId);
+        
+        // Wait up to 2 seconds for element to appear (for dynamic React renders)
         if (!el) {
-          console.error(`Element not found: ${elementId}`);
+          console.log(`Waiting for ${elementId} to render...`);
+          for (let i = 0; i < 20; i++) {
+            await new Promise(r => setTimeout(r, 100));
+            el = document.getElementById(elementId);
+            if (el) break;
+          }
+        }
+
+        if (!el) {
+          console.error(`Element still not found after waiting: ${elementId}`);
           return null;
         }
         
-        // Temporarily move into view area but keep it invisible to user if possible
-        // Or just ensure it's rendered. display: flex is crucial.
+        // Ensure it's rendered and visible to html2canvas
+        const originalDisplay = el.style.display;
+        const originalVisibility = el.style.visibility;
+        const originalOpacity = el.style.opacity;
+
         el.style.display = 'flex';
         el.style.visibility = 'visible';
         el.style.opacity = '1';
@@ -221,16 +235,29 @@ export default function Album() {
             scale: 2, 
             useCORS: true,
             allowTaint: true,
-            logging: false,
+            logging: true, // Enable logging for debugging
             backgroundColor: '#ffffff',
             width: 1123,
-            height: 794
+            height: 794,
+            onclone: (clonedDoc) => {
+              const clonedEl = clonedDoc.getElementById(elementId);
+              if (clonedEl) {
+                clonedEl.style.display = 'flex';
+                clonedEl.style.visibility = 'visible';
+                clonedEl.style.opacity = '1';
+              }
+            }
           });
-          el.style.display = 'none';
-          return canvas.toDataURL('image/jpeg', 0.95);
+          
+          // Restore original styles
+          el.style.display = originalDisplay;
+          el.style.visibility = originalVisibility;
+          el.style.opacity = originalOpacity;
+          
+          return canvas.toDataURL('image/jpeg', 0.9); // Slightly lower quality for smaller PDF size
         } catch (err) {
           console.error(`Canvas capture failed for ${elementId}:`, err);
-          el.style.display = 'none';
+          el.style.display = originalDisplay;
           return null;
         }
       };
@@ -267,8 +294,8 @@ export default function Album() {
       const totalStudents = profiles.length;
       for (let i = 0; i < totalStudents; i++) {
         setExportingStudent(profiles[i]);
-        // Allow state to update and render
-        await new Promise(r => setTimeout(r, 100));
+        // Allow state to update and render properly
+        await new Promise(r => setTimeout(r, 500));
         
         pdf.addPage();
         const studentImg = await capturePage('pdf-student-page-dynamic');
