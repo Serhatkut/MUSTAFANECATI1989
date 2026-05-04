@@ -100,7 +100,7 @@ export default function SinifListesi() {
               </div>
 
               <div style={{ padding: "1rem 1.5rem", borderTop: "1px dashed var(--border-color)", textAlign: "center", backgroundColor: "rgba(197, 160, 89, 0.05)" }}>
-                <Link href="/album" style={{ color: "var(--navy-blue)", fontSize: "0.9rem", fontWeight: "500", textDecoration: "none" }}>
+                <Link href={`/album?index=${classmates.indexOf(person)}`} style={{ color: "var(--navy-blue)", fontSize: "0.9rem", fontWeight: "500", textDecoration: "none" }}>
                   Albüm Sayfasını Gör &rarr;
                 </Link>
               </div>

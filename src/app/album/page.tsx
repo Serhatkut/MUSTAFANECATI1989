@@ -69,6 +69,14 @@ export default function Album() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Check for index in query params
+    const searchParams = new URLSearchParams(window.location.search);
+    const indexParam = searchParams.get('index');
+    if (indexParam !== null) {
+      const idx = parseInt(indexParam);
+      if (!isNaN(idx)) setCurrentIndex(idx);
+    }
+
     async function fetchAlumni() {
       try {
         const q = query(collection(db, "alumni"), orderBy("createdAt", "desc"));
@@ -638,7 +646,7 @@ export default function Album() {
                 {/* Left side */}
                 <div style={{ flex: 1, backgroundColor: "#FAFAFA", padding: "4rem", borderRight: "1px solid #eee", display: "flex", flexDirection: "column", alignItems: "center" }}>
                    <div style={{ width: "250px", height: "300px", border: "10px solid white", boxShadow: "0 10px 20px rgba(0,0,0,0.1)", marginBottom: "2rem", overflow: "hidden" }}>
-                      {exportingStudent.oldPhotoUrl ? <img src={exportingStudent.oldPhotoUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", backgroundColor: "#EAE2D0" }} />}
+                      {exportingStudent.oldPhotoUrl ? <img src={exportingStudent.oldPhotoUrl} crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", backgroundColor: "#EAE2D0" }} />}
                    </div>
                    <h2 style={{ fontSize: "2.5rem", color: "var(--navy-blue)", marginBottom: "0.5rem" }}>{exportingStudent.name}</h2>
                    <p style={{ fontSize: "1.4rem", color: "var(--gold-dark)", fontWeight: "600" }}>&quot;{exportingStudent.nickname}&quot;</p>
@@ -651,7 +659,7 @@ export default function Album() {
                 <div style={{ flex: 1, padding: "4rem", display: "flex", flexDirection: "column" }}>
                    <div style={{ display: "flex", gap: "2rem", marginBottom: "3rem" }}>
                       <div style={{ width: "180px", height: "180px", borderRadius: "50%", border: "4px solid var(--gold)", overflow: "hidden", flexShrink: 0 }}>
-                        {exportingStudent.currentPhotoUrl ? <img src={exportingStudent.currentPhotoUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", backgroundColor: "#EAE2D0" }} />}
+                        {exportingStudent.currentPhotoUrl ? <img src={exportingStudent.currentPhotoUrl} crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", backgroundColor: "#EAE2D0" }} />}
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", alignContent: "center" }}>
                          <div>
@@ -675,6 +683,7 @@ export default function Album() {
              </div>
           </div>
         )}
+
       </div>
     </div>
   );
