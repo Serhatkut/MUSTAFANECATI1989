@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowLeft, CheckCircle, Image as ImageIcon, MapPin, User, BookOpen, Send, X } from "lucide-react";
 import { useLoadScript, Autocomplete, GoogleMap, Marker } from "@react-google-maps/api";
-import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc, query, where, getDocs } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 
@@ -25,6 +25,7 @@ function KatilimFormContent() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [existingId, setExistingId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const totalSteps = 5;
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
@@ -58,6 +59,18 @@ function KatilimFormContent() {
     const savedId = localStorage.getItem("myProfileId");
     const profileId = editId || savedId;
     
+    // Also check for local draft data (text only)
+    const localDraft = localStorage.getItem("katilimDraft");
+    if (localDraft && !profileId) {
+      try {
+        const parsed = JSON.parse(localDraft);
+        setFormData(prev => ({ ...prev, ...parsed }));
+        if (parsed.lastStep) setStep(parsed.lastStep);
+      } catch (e) {
+        console.error("Draft loading failed:", e);
+      }
+    }
+
     if (profileId) {
       setExistingId(profileId);
       getDoc(doc(db, "alumni", profileId)).then((docSnap) => {
@@ -70,16 +83,73 @@ function KatilimFormContent() {
             currentPhoto: data.currentPhotoUrl ? { url: data.currentPhotoUrl } : prev.currentPhoto,
             location: typeof data.location === 'string' ? { address: data.location, lat: 0, lng: 0 } : data.location
           }));
+          if (data.lastStep && !editId) setStep(data.lastStep);
         }
       }).catch(err => console.error("Profil çekilemedi:", err));
     }
   }, [searchParams]);
 
+  // Autosave to localStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const dataToStore = { ...formData };
+      // Don't store files or blob URLs in localStorage
+      (dataToStore as any).oldPhoto = formData.oldPhoto?.file ? null : formData.oldPhoto;
+      (dataToStore as any).currentPhoto = formData.currentPhoto?.file ? null : formData.currentPhoto;
+      (dataToStore as any).lastStep = step;
+      
+      localStorage.setItem("katilimDraft", JSON.stringify(dataToStore));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [formData, step]);
+
+  const saveProgress = async (currentStep: number) => {
+    if (currentStep === 1 && (!formData.fullName || !formData.email)) return;
+    
+    setSaveStatus("saving");
+    try {
+      const dataToSave: any = {
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        location: formData.location ? (typeof formData.location === "string" ? formData.location : formData.location.address) : "",
+        bio: formData.bio,
+        hobbies: formData.hobbies,
+        profession: formData.profession,
+        schoolMemory: formData.schoolMemory,
+        messageToFriends: formData.messageToFriends,
+        nickname: formData.nickname,
+        consents: formData.consents,
+        lastStep: currentStep,
+        updatedAt: serverTimestamp(),
+      };
+
+      if (existingId) {
+        await updateDoc(doc(db, "alumni", existingId), dataToSave);
+      } else {
+        dataToSave.createdAt = serverTimestamp();
+        dataToSave.status = "draft";
+        const docRef = await addDoc(collection(db, "alumni"), dataToSave);
+        setExistingId(docRef.id);
+        localStorage.setItem("myProfileId", docRef.id);
+      }
+      setSaveStatus("saved");
+      setTimeout(() => setSaveStatus("idle"), 2000);
+    } catch (err) {
+      console.error("Auto-save to server failed:", err);
+      setSaveStatus("error");
+    }
+  };
+
   const updateForm = (fields: Partial<typeof formData>) => {
     setFormData(prev => ({ ...prev, ...fields }));
   };
 
-  const nextStep = () => setStep((prev) => Math.min(prev + 1, totalSteps));
+  const nextStep = () => {
+    const newStep = Math.min(step + 1, totalSteps);
+    setStep(newStep);
+    saveProgress(newStep);
+  };
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
 
   if (isSubmitted) {
@@ -114,6 +184,22 @@ function KatilimFormContent() {
           </Link>
           <h1 style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>Albüme Katıl</h1>
           <p style={{ color: "var(--text-muted)" }}>Lütfen aşağıdaki adımları tamamlayarak hatıralarını bizimle paylaş.</p>
+          
+          {/* Save Indicator */}
+          <div style={{ 
+            fontSize: "0.8rem", 
+            marginTop: "0.5rem", 
+            color: saveStatus === "error" ? "red" : "var(--gold-dark)",
+            height: "1rem",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.4rem"
+          }}>
+            {saveStatus === "saving" && <span>Kaydediliyor...</span>}
+            {saveStatus === "saved" && <><CheckCircle size={14} /> <span>İlerlemen Kaydedildi</span></>}
+            {saveStatus === "error" && <span>Otomatik kayıt başarısız oldu.</span>}
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -177,10 +263,12 @@ function KatilimFormContent() {
               onClick={async () => {
                 try {
                   setIsUploading(true);
+                  setSaveStatus("saving");
                   
-                  let oldPhotoUrl = "";
-                  let currentPhotoUrl = "";
+                  let oldPhotoUrl = (formData.oldPhoto as any)?.url || "";
+                  let currentPhotoUrl = (formData.currentPhoto as any)?.url || "";
 
+                  // Only upload if it's a new file (has file property)
                   if ((formData as any).oldPhoto?.file) {
                     const oldRef = ref(storage, `alumni/${Date.now()}_old_${(formData as any).oldPhoto.file.name}`);
                     await uploadBytes(oldRef, (formData as any).oldPhoto.file);
@@ -191,6 +279,36 @@ function KatilimFormContent() {
                     const currentRef = ref(storage, `alumni/${Date.now()}_current_${(formData as any).currentPhoto.file.name}`);
                     await uploadBytes(currentRef, (formData as any).currentPhoto.file);
                     currentPhotoUrl = await getDownloadURL(currentRef);
+                  }
+
+                  // 3. Upload personal photos
+                  const personalPhotoUrls = [];
+                  if (formData.personalPhotos && formData.archivePhotos) { // Safety check
+                    for (const photo of (formData.personalPhotos as any[])) {
+                      if (photo.file) {
+                        const pRef = ref(storage, `alumni/${Date.now()}_p_${photo.file.name}`);
+                        await uploadBytes(pRef, photo.file);
+                        const url = await getDownloadURL(pRef);
+                        personalPhotoUrls.push(url);
+                      } else if (photo.url) {
+                        personalPhotoUrls.push(photo.url);
+                      }
+                    }
+                  }
+
+                  // 4. Upload archive photos
+                  const archivePhotoUrls = [];
+                  if (formData.archivePhotos) {
+                    for (const photo of (formData.archivePhotos as any[])) {
+                      if (photo.file) {
+                        const aRef = ref(storage, `archive/${Date.now()}_a_${photo.file.name}`);
+                        await uploadBytes(aRef, photo.file);
+                        const url = await getDownloadURL(aRef);
+                        archivePhotoUrls.push(url);
+                      } else if (photo.url) {
+                        archivePhotoUrls.push(photo.url);
+                      }
+                    }
                   }
 
                   const dataToSave: any = {
@@ -205,26 +323,56 @@ function KatilimFormContent() {
                     messageToFriends: formData.messageToFriends,
                     nickname: formData.nickname,
                     consents: formData.consents,
+                    personalPhotos: personalPhotoUrls,
+                    archivePhotos: archivePhotoUrls,
+                    status: "published", // Mark as published on final submit
+                    lastStep: totalSteps,
+                    updatedAt: serverTimestamp(),
                   };
 
-                  if (oldPhotoUrl) dataToSave.oldPhotoUrl = oldPhotoUrl;
-                  if (currentPhotoUrl) dataToSave.currentPhotoUrl = currentPhotoUrl;
+                  if (oldPhotoUrl && oldPhotoUrl.startsWith('http')) dataToSave.oldPhotoUrl = oldPhotoUrl;
+                  if (currentPhotoUrl && currentPhotoUrl.startsWith('http')) dataToSave.currentPhotoUrl = currentPhotoUrl;
 
+                  let finalId = existingId;
                   if (existingId) {
                     await updateDoc(doc(db, "alumni", existingId), dataToSave);
-                    console.log("Document updated with ID: ", existingId);
                   } else {
                     dataToSave.createdAt = serverTimestamp();
                     const docRef = await addDoc(collection(db, "alumni"), dataToSave);
-                    localStorage.setItem("myProfileId", docRef.id);
-                    setExistingId(docRef.id);
-                    console.log("Document written with ID: ", docRef.id);
+                    finalId = docRef.id;
+                    setExistingId(finalId);
+                    localStorage.setItem("myProfileId", finalId);
                   }
                   
+                  // 5. Add to global archive collection if new archive photos were uploaded
+                  if (archivePhotoUrls.length > 0) {
+                    for (const url of archivePhotoUrls) {
+                      // Check if already in archive to avoid duplicates on update
+                      // (Simplified for now: only add if they are newly uploaded in this session)
+                      // In a real app we'd check if the URL is already in the archive collection
+                      const archiveQ = query(collection(db, "archive"), where("url", "==", url));
+                      const archiveSnap = await getDocs(archiveQ);
+                      if (archiveSnap.empty) {
+                        await addDoc(collection(db, "archive"), {
+                          url: url,
+                          uploader: formData.fullName,
+                          uploaderId: finalId,
+                          createdAt: serverTimestamp()
+                        });
+                      }
+                    }
+                  }
+
+                  // Clear draft on successful submission
+                  localStorage.removeItem("katilimDraft");
+                  setSaveStatus("saved");
                   setIsSubmitted(true);
-                } catch (e) {
+eStatus("saved");
+                  setIsSubmitted(true);
+                } catch (e: any) {
                   console.error("Error adding/updating document: ", e);
-                  alert("İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.");
+                  setSaveStatus("error");
+                  alert(`İşlem sırasında bir hata oluştu: ${e.message || "Bilinmeyen hata"}. İlerlemen kaydedildi, sayfayı yenileyip devam edebilirsin.`);
                 } finally {
                   setIsUploading(false);
                 }

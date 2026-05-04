@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Download, BookOpen, MessageCircle, Camera, Users, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, BookOpen, MessageCircle, Camera, Users, User, Heart } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
@@ -84,6 +84,9 @@ export default function Album() {
         const fetchedProfiles: any[] = [];
         querySnapshot.forEach((doc) => {
           const data = doc.data();
+          // Skip drafts
+          if (data.status === "draft") return;
+
           fetchedProfiles.push({
             id: doc.id,
             name: data.fullName || "İsimsiz Mezun",
@@ -295,7 +298,7 @@ export default function Album() {
       for (let i = 0; i < totalStudents; i++) {
         setExportingStudent(profiles[i]);
         // Allow state to update and render properly
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise(r => setTimeout(r, 1000));
         
         pdf.addPage();
         const studentImg = await capturePage('pdf-student-page-dynamic');
@@ -326,280 +329,254 @@ export default function Album() {
     setViewMode("flipbook");
   };
 
-  if (viewMode === "index") {
-    return (
-      <div className="container" style={{ padding: "4rem 1.5rem" }}>
-        
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3rem" }}>
-          <Link href="/hub" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", color: "var(--navy-blue)", fontWeight: "500" }}>
-            <ArrowLeft size={18} />
-            Ana Sayfaya Dön
-          </Link>
-          <div style={{ fontWeight: "600", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px" }}>
-            Hatıra Albümü Ana Sayfası
-          </div>
-        </div>
-
-        <div style={{ textAlign: "center", marginBottom: "4rem" }}>
-          <h1 style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>1989 Yılı 5-F Sınıfı Hatıra Albümü</h1>
-          <p style={{ fontSize: "1.1rem", color: "var(--text-muted)", maxWidth: "600px", margin: "0 auto", marginBottom: "2rem" }}>
-            Yıllar sonra tekrar bir araya gelen 5-F sınıfı öğrencilerinin geçmişi ve bugünü...
-          </p>
-          
-          <button 
-            className="btn btn-primary" 
-            onClick={exportFullBookPDF}
-            disabled={isExportingFull}
-            style={{ padding: "1rem 2rem", fontSize: "1.1rem", gap: "0.75rem", display: "inline-flex", alignItems: "center" }}
-          >
-            {isExportingFull ? (
-              <>Hazırlanıyor... %{exportProgress}</>
-            ) : (
-              <>
-                <BookOpen size={20} />
-                Tüm Sınıf Hatıra Kitabını İndir (PDF)
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Section 1: Teacher's Message Preview */}
-        <div className="card" style={{ padding: "3rem", marginBottom: "3rem", borderLeft: "4px solid var(--gold)", backgroundColor: "#FAFAFA" }}>
-          <div style={{ display: "flex", gap: "1.5rem", alignItems: "flex-start" }}>
-            <div style={{ width: "60px", height: "60px", borderRadius: "50%", backgroundColor: "var(--warm-cream)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid var(--gold)", flexShrink: 0 }}>
-              <MessageCircle size={28} className="text-navy" />
-            </div>
-            <div>
-              <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", marginBottom: "0.5rem" }}>Öğretmenimizden Bir Not</h2>
-              <p style={{ fontStyle: "italic", color: "var(--text-muted)", lineHeight: "1.6", marginBottom: "1.5rem" }}>
-                "Sevgili Çocuklarım, yıllar ne çabuk geçmiş... Hepiniz küçücük elleriyle önlüklerinin yakasını düzelten, gözlerinin içi gülen o çocuklardınız..."
-              </p>
-              <Link href="/ogretmen" style={{ color: "var(--gold-dark)", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                Mektubun Tamamını Oku <ArrowRight size={16} />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 2: Shared Photos Row */}
-        <div style={{ marginBottom: "4rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-            <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <Camera size={24} className="text-gold" />
-              Ortak Anılarımız
-            </h2>
-            <Link href="/arsiv" style={{ color: "var(--gold-dark)", fontWeight: "500" }}>Tüm Arşive Git</Link>
-          </div>
-          <div style={{ display: "flex", gap: "1rem", overflowX: "auto", paddingBottom: "1rem", scrollSnapType: "x mandatory" }}>
-            {archivePhotos.length > 0 ? (
-              archivePhotos.map((photo, index) => (
-                <div key={photo.id || index} style={{ width: "250px", height: "180px", flexShrink: 0, backgroundColor: "#EAE2D0", borderRadius: "8px", border: "4px solid #fff", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", scrollSnapAlign: "start", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  <img src={photo.url} alt={photo.caption || "Ortak Anı"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                </div>
-              ))
-            ) : (
-              [1, 2, 3].map((i) => (
-                <div key={i} style={{ width: "250px", height: "180px", flexShrink: 0, backgroundColor: "#EAE2D0", borderRadius: "8px", border: "4px solid #fff", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", scrollSnapAlign: "start", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ color: "var(--sepia-light)", fontWeight: "500", opacity: 0.5 }}>Anı Fotoğrafı {i}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Section 3: Student Thumbnails */}
-        <div>
-          <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "2rem" }}>
-            <Users size={24} className="text-gold" />
-            Sınıf Arkadaşlarımız
-          </h2>
-          <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1.5rem" }}>
-            {profiles.map((prof, index) => (
-              <div 
-                key={index} 
-                className="card" 
-                onClick={() => openFlipbook(index)}
-                style={{ padding: "1.5rem", textAlign: "center", cursor: "pointer", transition: "transform 0.2s ease, box-shadow 0.2s ease" }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 20px rgba(0,0,0,0.1)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}
-              >
-                <div style={{ width: "100px", height: "100px", borderRadius: "50%", backgroundColor: "#EAE2D0", border: "3px solid var(--gold)", margin: "0 auto 1rem auto", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  {prof.currentPhotoUrl ? (
-                    <img src={prof.currentPhotoUrl} alt={prof.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  ) : (
-                    <span style={{ fontSize: "2rem", color: "var(--sepia-light)" }}>{prof.name.charAt(0)}</span>
-                  )}
-                </div>
-                <h3 style={{ fontSize: "1.1rem", color: "var(--navy-blue)", marginBottom: "0.25rem" }}>{prof.name}</h3>
-                <p style={{ fontSize: "0.85rem", color: "var(--gold-dark)" }}>&quot;{prof.nickname}&quot;</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
-
-  // FLIPBOOK VIEW
   return (
     <div className="container" style={{ padding: "4rem 1.5rem" }}>
       
-      {/* Navigation Bar */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-        <button 
-          onClick={() => setViewMode("index")}
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", color: "var(--navy-blue)", fontWeight: "500", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-        >
-          <ArrowLeft size={18} />
-          Albüm Ana Sayfasına Dön
-        </button>
-        
-        <button 
-          className="btn btn-outline" 
-          onClick={exportPDF} 
-          disabled={isExporting}
-          style={{ display: "flex", alignItems: "center", gap: "0.5rem", opacity: isExporting ? 0.7 : 1 }}
-        >
-          <Download size={18} />
-          {isExporting ? "Hazırlanıyor..." : "Sayfayı PDF İndir"}
-        </button>
-
-        {typeof window !== 'undefined' && profile?.id === localStorage.getItem("myProfileId") && (
-          <Link 
-            href={`/katilim?edit=${profile.id}`}
-            className="btn btn-outline"
-            style={{ display: "flex", alignItems: "center", gap: "0.5rem", borderColor: "var(--navy-blue)", color: "var(--navy-blue)" }}
-          >
-            <User size={18} />
-            Profilimi Düzenle
-          </Link>
-        )}
-      </div>
-
-      {/* Album Flipbook Simulator */}
-      <div ref={albumRef} className="card" style={{ maxWidth: "1000px", margin: "0 auto", padding: "0", display: "flex", overflow: "hidden", minHeight: "600px", backgroundColor: "#fff", boxShadow: "0 20px 40px rgba(0,0,0,0.1)" }}>
-        
-        {/* Left Page (Old Memory) */}
-        <div style={{ flex: 1, padding: "3rem", borderRight: "1px solid var(--border-color)", backgroundColor: "#FAFAFA", position: "relative" }}>
-          <div style={{ position: "absolute", top: "2rem", left: "2rem", color: "var(--gold)", opacity: 0.3 }}>
-            <BookOpen size={48} />
+      {viewMode === "index" ? (
+        <>
+          {/* INDEX VIEW */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3rem" }}>
+            <Link href="/hub" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", color: "var(--navy-blue)", fontWeight: "500" }}>
+              <ArrowLeft size={18} />
+              Ana Sayfaya Dön
+            </Link>
+            <div style={{ fontWeight: "600", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px" }}>
+              Hatıra Albümü Ana Sayfası
+            </div>
           </div>
-          
-          <div style={{ textAlign: "center", marginTop: "2rem" }}>
-            <div style={{ width: "200px", height: "250px", border: "8px solid white", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", margin: "0 auto 2rem auto", backgroundColor: "#EAE2D0", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              {profile.oldPhotoUrl ? (
-                <img src={profile.oldPhotoUrl} alt="Eski" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+
+          <div style={{ textAlign: "center", marginBottom: "4rem" }}>
+            <h1 style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>1989 Yılı 5-F Sınıfı Hatıra Albümü</h1>
+            <p style={{ fontSize: "1.1rem", color: "var(--text-muted)", maxWidth: "600px", margin: "0 auto", marginBottom: "2rem" }}>
+              Yıllar sonra tekrar bir araya gelen 5-F sınıfı öğrencilerinin geçmişi ve bugünü...
+            </p>
+            
+            <button 
+              className="btn btn-primary" 
+              onClick={exportFullBookPDF}
+              disabled={isExportingFull}
+              style={{ padding: "1rem 2rem", fontSize: "1.1rem", gap: "0.75rem", display: "inline-flex", alignItems: "center" }}
+            >
+              {isExportingFull ? (
+                <>Hazırlanıyor... %{exportProgress}</>
               ) : (
-                <span style={{ color: "var(--sepia)", fontWeight: "500", fontStyle: "italic" }}>1989 Okul Fotoğrafı</span>
+                <>
+                  <BookOpen size={20} />
+                  Tüm Sınıf Hatıra Kitabını İndir (PDF)
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Section 1: Teacher's Message Preview */}
+          <div className="card" style={{ padding: "3rem", marginBottom: "3rem", borderLeft: "4px solid var(--gold)", backgroundColor: "#FAFAFA" }}>
+            <div style={{ display: "flex", gap: "1.5rem", alignItems: "flex-start" }}>
+              <div style={{ width: "60px", height: "60px", borderRadius: "50%", backgroundColor: "var(--warm-cream)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid var(--gold)", flexShrink: 0 }}>
+                <MessageCircle size={28} className="text-navy" />
+              </div>
+              <div>
+                <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", marginBottom: "0.5rem" }}>Öğretmenimizden Bir Not</h2>
+                <p style={{ fontStyle: "italic", color: "var(--text-muted)", lineHeight: "1.6", marginBottom: "1.5rem" }}>
+                  "Sevgili Çocuklarım, yıllar ne çabuk geçmiş... Hepiniz küçücük elleriyle önlüklerinin yakasını düzelten, gözlerinin içi gülen o çocuklardınız..."
+                </p>
+                <Link href="/ogretmen" style={{ color: "var(--gold-dark)", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                  Mektubun Tamamını Oku <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Shared Photos Row */}
+          <div style={{ marginBottom: "4rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Camera size={24} className="text-gold" />
+                Ortak Anılarımız
+              </h2>
+              <Link href="/arsiv" style={{ color: "var(--gold-dark)", fontWeight: "500" }}>Tüm Arşive Git</Link>
+            </div>
+            <div style={{ display: "flex", gap: "1rem", overflowX: "auto", paddingBottom: "1rem", scrollSnapType: "x mandatory" }}>
+              {archivePhotos.length > 0 ? (
+                archivePhotos.map((photo, index) => (
+                  <div key={photo.id || index} style={{ width: "250px", height: "180px", flexShrink: 0, backgroundColor: "#EAE2D0", borderRadius: "8px", border: "4px solid #fff", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", scrollSnapAlign: "start", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                    <img src={photo.url} crossOrigin="anonymous" alt={photo.caption || "Ortak Anı"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  </div>
+                ))
+              ) : (
+                [1, 2, 3].map((i) => (
+                  <div key={i} style={{ width: "250px", height: "180px", flexShrink: 0, backgroundColor: "#EAE2D0", borderRadius: "8px", border: "4px solid #fff", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", scrollSnapAlign: "start", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span style={{ color: "var(--sepia-light)", fontWeight: "500", opacity: 0.5 }}>Anı Fotoğrafı {i}</span>
+                  </div>
+                ))
               )}
             </div>
-            <h2 style={{ fontSize: "2rem", color: "var(--navy-blue)", marginBottom: "0.5rem" }}>{profile.name}</h2>
-            <p style={{ color: "var(--gold-dark)", fontWeight: "600", fontSize: "1.1rem" }}>Lakap: &quot;{profile.nickname}&quot;</p>
           </div>
 
-          <div style={{ marginTop: "3rem", borderTop: "1px dashed var(--border-color)", paddingTop: "2rem" }}>
-            <h3 style={{ fontSize: "1.2rem", marginBottom: "1rem" }}>Okuldan Unutulmaz Bir Anı</h3>
-            <p style={{ fontStyle: "italic", color: "var(--sepia)", lineHeight: "1.8" }}>
-              &quot;{profile.memory}&quot;
-            </p>
+          {/* Section 3: Student Thumbnails */}
+          <div>
+            <h2 style={{ fontSize: "1.5rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "2rem" }}>
+              <Users size={24} className="text-gold" />
+              Sınıf Arkadaşlarımız
+            </h2>
+            <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1.5rem" }}>
+              {profiles.map((prof, index) => (
+                <div 
+                  key={index} 
+                  className="card" 
+                  onClick={() => openFlipbook(index)}
+                  style={{ padding: "1.5rem", textAlign: "center", cursor: "pointer", transition: "transform 0.2s ease, box-shadow 0.2s ease" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 10px 20px rgba(0,0,0,0.1)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}
+                >
+                  <div style={{ width: "100px", height: "100px", borderRadius: "50%", backgroundColor: "#EAE2D0", border: "3px solid var(--gold)", margin: "0 auto 1rem auto", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                    {prof.currentPhotoUrl ? (
+                      <img src={prof.currentPhotoUrl} crossOrigin="anonymous" alt={prof.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <span style={{ fontSize: "2rem", color: "var(--sepia-light)" }}>{prof.name.charAt(0)}</span>
+                    )}
+                  </div>
+                  <h3 style={{ fontSize: "1.1rem", color: "var(--navy-blue)", marginBottom: "0.25rem" }}>{prof.name}</h3>
+                  <p style={{ fontSize: "0.85rem", color: "var(--gold-dark)" }}>&quot;{prof.nickname}&quot;</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-
-        {/* Right Page (Current Life) */}
-        <div style={{ flex: 1, padding: "3rem", position: "relative" }}>
-          <div style={{ textAlign: "center", marginTop: "2rem" }}>
-            <div style={{ width: "250px", height: "250px", borderRadius: "50%", border: "4px solid var(--gold)", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", margin: "0 auto 2rem auto", backgroundColor: "#EAE2D0", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              {profile.currentPhotoUrl ? (
-                <img src={profile.currentPhotoUrl} alt="Güncel" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                <span style={{ color: "var(--sepia)", fontWeight: "500", fontStyle: "italic" }}>2026 Güncel Fotoğraf</span>
-              )}
+        </>
+      ) : (
+        <>
+          {/* FLIPBOOK VIEW (Individual Student Pages) */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
+            <button 
+              onClick={() => setViewMode("index")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", color: "var(--navy-blue)", fontWeight: "500", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+            >
+              <ArrowLeft size={18} />
+              Albüm Ana Sayfasına Dön
+            </button>
+            
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button 
+                className="btn btn-outline" 
+                onClick={exportPDF}
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <Download size={18} /> Bu Sayfayı İndir
+              </button>
+              <button 
+                className="btn btn-primary" 
+                onClick={exportFullBookPDF}
+                disabled={isExportingFull}
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                {isExportingFull ? (
+                  <>Hazırlanıyor... %{exportProgress}</>
+                ) : (
+                  <>
+                    <BookOpen size={18} /> Tüm Sınıfı İndir
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-2" style={{ gap: "1.5rem", marginTop: "2rem" }}>
-            <div>
-              <h3 style={{ fontSize: "0.9rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "0.3rem" }}>Bugün Nerede?</h3>
-              <p style={{ fontWeight: "500", margin: 0 }}>{profile.location}</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: "0.9rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "0.3rem" }}>Meslek</h3>
-              <p style={{ fontWeight: "500", margin: 0 }}>{profile.profession}</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: "0.9rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "0.3rem" }}>İlgi Alanları & Hobiler</h3>
-              <p style={{ fontWeight: "500", margin: 0 }}>{profile.hobbies}</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: "0.9rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "0.3rem" }}>Sosyal Medya</h3>
-              <p style={{ fontWeight: "500", margin: 0, color: "var(--navy-blue)", textDecoration: "underline" }}>{profile.social}</p>
-            </div>
-          </div>
-
-          <div style={{ marginTop: "2rem" }}>
-            <h3 style={{ fontSize: "1rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "0.5rem" }}>Hayatımdan Kısa Bir Not</h3>
-            <p style={{ color: "var(--text-muted)", lineHeight: "1.7", fontSize: "0.95rem" }}>
-              {profile.bio}
-            </p>
-          </div>
-
-          <div style={{ marginTop: "1.5rem", padding: "1.5rem", backgroundColor: "rgba(197, 160, 89, 0.1)", borderRadius: "8px" }}>
-            <h3 style={{ fontSize: "1rem", marginBottom: "0.5rem", color: "var(--navy-blue)" }}>Öğretmenimize Notu:</h3>
-            <p style={{ fontStyle: "italic", color: "var(--navy-blue)", fontSize: "0.9rem", margin: 0 }}>
-              {profile.teacherNote}
-            </p>
-          </div>
-
-          <div style={{ marginTop: "1.5rem", padding: "1.5rem", border: "2px solid rgba(197, 160, 89, 0.3)", borderRadius: "8px", position: "relative" }}>
-            <div style={{ position: "absolute", top: "-12px", right: "20px", backgroundColor: "#fff", padding: "0 10px", color: "var(--gold)", fontWeight: "bold", fontSize: "0.8rem", textTransform: "uppercase" }}>
-              Öğretmenden Özel Not
-            </div>
-            <h3 style={{ fontSize: "1rem", marginBottom: "0.5rem", color: "var(--gold-dark)" }}>Yurdanur Öğretmen&apos;den:</h3>
-            <p style={{ fontStyle: "italic", color: "var(--text-muted)", fontSize: "0.9rem", margin: 0 }}>
-              {profile.teacherReply}
-            </p>
-          </div>
-
-          <div style={{ marginTop: "2rem" }}>
-            <h3 style={{ fontSize: "1rem", color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "1rem" }}>{profile.name.split(' ')[0]}&apos;in Fotoğraf Galerisi</h3>
-            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-              <div style={{ width: "100px", height: "100px", borderRadius: "8px", overflow: "hidden", border: "2px solid #EAE2D0" }}>
-                <img src="/patterns/cream-paper.png" alt="Galeri 1" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          {/* Student Profile Card (Current Selection) */}
+          {profiles[currentIndex] && (
+            <div ref={albumRef} id="student-profile-capture" className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: "600px", boxShadow: "0 20px 40px rgba(0,0,0,0.1)" }}>
+              {/* Profile Header / Title */}
+              <div style={{ backgroundColor: "var(--navy-blue)", color: "white", padding: "2rem", textAlign: "center", position: "relative" }}>
+                <div style={{ position: "absolute", top: "1rem", right: "1rem", backgroundColor: "rgba(255,255,255,0.1)", padding: "0.4rem 0.8rem", borderRadius: "20px", fontSize: "0.8rem" }}>
+                  Sıra No: {currentIndex + 1}
+                </div>
+                <h2 style={{ fontSize: "2rem", marginBottom: "0.5rem", color: "var(--gold)" }}>{profiles[currentIndex].name}</h2>
+                <p style={{ fontSize: "1.2rem", fontStyle: "italic", opacity: 0.9 }}>&quot;{profiles[currentIndex].nickname}&quot;</p>
               </div>
-              <div style={{ width: "100px", height: "100px", borderRadius: "8px", overflow: "hidden", border: "2px solid #EAE2D0" }}>
-                <img src="/patterns/cream-paper.png" alt="Galeri 2" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              </div>
-              <div style={{ width: "100px", height: "100px", borderRadius: "8px", overflow: "hidden", border: "2px solid #EAE2D0", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#FAFAFA" }}>
-                <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", textAlign: "center" }}>Kişisel Fotoğraflar Buraya Gelecek</span>
+
+              <div style={{ display: "flex", flex: 1, flexDirection: "row", flexWrap: "wrap" }}>
+                {/* Photo Comparison Section */}
+                <div style={{ flex: "1 1 400px", padding: "2rem", backgroundColor: "#fff", display: "flex", flexDirection: "column", gap: "2rem", alignItems: "center", borderRight: "1px solid #eee" }}>
+                  <div style={{ textAlign: "center" }}>
+                    <span style={{ display: "block", fontSize: "0.8rem", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "0.5rem" }}>1989 Yılındaki Hali</span>
+                    <div style={{ width: "240px", height: "300px", borderRadius: "8px", overflow: "hidden", border: "8px solid white", boxShadow: "0 4px 15px rgba(0,0,0,0.1)", backgroundColor: "#EAE2D0" }}>
+                      {profiles[currentIndex].oldPhotoUrl ? (
+                        <img src={profiles[currentIndex].oldPhotoUrl} crossOrigin="anonymous" alt="1989" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--sepia-light)" }}>Fotoğraf Yok</div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: "center" }}>
+                    <span style={{ display: "block", fontSize: "0.8rem", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "0.5rem" }}>Bugünkü Hali</span>
+                    <div style={{ width: "180px", height: "180px", borderRadius: "50%", overflow: "hidden", border: "5px solid var(--gold)", boxShadow: "0 4px 15px rgba(0,0,0,0.1)", backgroundColor: "#EAE2D0" }}>
+                      {profiles[currentIndex].currentPhotoUrl ? (
+                        <img src={profiles[currentIndex].currentPhotoUrl} crossOrigin="anonymous" alt="Bugün" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--sepia-light)" }}>Fotoğraf Yok</div>
+                      )}
+                    </div>
+                    <div style={{ marginTop: "1rem" }}>
+                      <p style={{ fontWeight: "600", color: "var(--navy-blue)", margin: 0 }}>{profiles[currentIndex].profession}</p>
+                      <p style={{ fontSize: "0.9rem", color: "var(--text-muted)" }}>{profiles[currentIndex].location}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Info and Memories Section */}
+                <div style={{ flex: "2 1 500px", padding: "3rem", backgroundColor: "#fff", display: "flex", flexDirection: "column", gap: "2rem" }}>
+                  <div>
+                    <h3 style={{ fontSize: "1.2rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", borderBottom: "1px solid var(--gold)", paddingBottom: "0.5rem" }}>
+                      <BookOpen size={20} className="text-gold" />
+                      Unutulmaz Okul Anısı
+                    </h3>
+                    <p style={{ lineHeight: "1.8", color: "#444", fontStyle: "italic", fontSize: "1.1rem" }}>
+                      &quot;{profiles[currentIndex].memory}&quot;
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 style={{ fontSize: "1.2rem", color: "var(--navy-blue)", display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", borderBottom: "1px solid var(--gold)", paddingBottom: "0.5rem" }}>
+                      <Heart size={20} className="text-gold" />
+                      Hayat Hikayesi
+                    </h3>
+                    <p style={{ lineHeight: "1.7", color: "#444" }}>
+                      {profiles[currentIndex].bio}
+                    </p>
+                  </div>
+
+                  <div style={{ marginTop: "1rem", padding: "1.5rem", backgroundColor: "var(--warm-cream)", borderRadius: "8px", borderLeft: "4px solid var(--gold)" }}>
+                    <p style={{ margin: 0, fontStyle: "italic", color: "var(--navy-blue)", fontSize: "1rem" }}>
+                      <strong>Öğretmenin Notu:</strong> &quot;{profiles[currentIndex].teacherNote}&quot;
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
+          )}
+
+          {/* Navigation Controls */}
+          <div style={{ display: "flex", justifyContent: "center", gap: "1rem", marginTop: "3rem" }}>
+            <button 
+              className="btn btn-outline" 
+              onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
+              disabled={currentIndex === 0}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem", opacity: currentIndex === 0 ? 0.5 : 1 }}
+            >
+              <ArrowLeft size={18} /> Önceki Sayfa
+            </button>
+            <span style={{ alignSelf: "center", fontWeight: "600", color: "var(--text-muted)" }}>{currentIndex + 1} / {profiles.length}</span>
+            <button 
+              className="btn btn-outline" 
+              onClick={() => setCurrentIndex(prev => Math.min(profiles.length - 1, prev + 1))}
+              disabled={currentIndex === profiles.length - 1}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem", opacity: currentIndex === profiles.length - 1 ? 0.5 : 1 }}
+            >
+              Sonraki Sayfa <ArrowRight size={18} />
+            </button>
           </div>
-        </div>
+        </>
+      )}
 
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", gap: "1rem", marginTop: "3rem" }}>
-        <button 
-          className="btn btn-outline" 
-          onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
-          disabled={currentIndex === 0}
-          style={{ display: "flex", alignItems: "center", gap: "0.5rem", opacity: currentIndex === 0 ? 0.5 : 1 }}
-        >
-          <ArrowLeft size={18} /> Önceki Sayfa
-        </button>
-        <span style={{ alignSelf: "center", fontWeight: "600", color: "var(--text-muted)" }}>{currentIndex + 1} / {profiles.length}</span>
-        <button 
-          className="btn btn-outline" 
-          onClick={() => setCurrentIndex(prev => Math.min(profiles.length - 1, prev + 1))}
-          disabled={currentIndex === profiles.length - 1}
-          style={{ display: "flex", alignItems: "center", gap: "0.5rem", opacity: currentIndex === profiles.length - 1 ? 0.5 : 1 }}
-        >
-          Sonraki Sayfa <ArrowRight size={18} />
-        </button>
-      </div>
-
-      {/* HIDDEN EXPORT ELEMENTS */}
+      {/* HIDDEN EXPORT ELEMENTS - ALWAYS IN THE DOM */}
       <div id="full-book-export-container" style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
         {/* Cover Page */}
         <div id="pdf-cover-page" style={{ width: "1123px", height: "794px", backgroundColor: "#001f3f", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#ffffff", padding: "4rem", textAlign: "center", position: "relative" }}>
@@ -611,7 +588,6 @@ export default function Album() {
           <p style={{ marginTop: "4rem", fontSize: "1.5rem", color: "#C5A059" }}>Mustafa Necati İlkokulu</p>
         </div>
 
-        {/* Teacher Page */}
         <div id="pdf-teacher-page" style={{ width: "1123px", height: "794px", backgroundColor: "#fff", display: "none", flexDirection: "column", padding: "5rem", position: "relative" }}>
           <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "15px", backgroundColor: "var(--gold)" }}></div>
           <div style={{ display: "flex", gap: "3rem", alignItems: "center", marginBottom: "3rem" }}>
@@ -629,14 +605,13 @@ export default function Album() {
           </div>
         </div>
 
-        {/* Archive / Gallery Page */}
         <div id="pdf-archive-page" style={{ width: "1123px", height: "794px", backgroundColor: "#fff", display: "none", flexDirection: "column", padding: "4rem" }}>
           <h2 style={{ fontSize: "2.5rem", color: "var(--navy-blue)", marginBottom: "2rem", borderBottom: "2px solid var(--gold)", paddingBottom: "1rem" }}>Ortak Anılarımız</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1.5rem" }}>
             {(archivePhotos.length > 0 ? archivePhotos.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7, 8, 9]).map((photo, i) => (
               <div key={i} style={{ height: "180px", backgroundColor: "#EAE2D0", borderRadius: "8px", border: "5px solid #fff", boxShadow: "0 4px 10px rgba(0,0,0,0.1)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                 {typeof photo === 'object' && photo.url ? (
-                  <img src={photo.url} alt="Arşiv" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img src={photo.url} crossOrigin="anonymous" alt="Arşiv" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : (
                   <span style={{ fontStyle: "italic", color: "var(--sepia-light)" }}>Arşiv Fotoğrafı {i + 1}</span>
                 )}
@@ -654,7 +629,7 @@ export default function Album() {
               <div key={i} style={{ textAlign: "center" }}>
                 <div style={{ width: "100%", height: "140px", backgroundColor: "#EAE2D0", border: "4px solid #fff", boxShadow: "0 4px 8px rgba(0,0,0,0.1)", marginBottom: "0.5rem", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {prof.oldPhotoUrl ? (
-                    <img src={prof.oldPhotoUrl} alt={prof.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={prof.oldPhotoUrl} crossOrigin="anonymous" alt={prof.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <span style={{ fontSize: "2rem", color: "var(--sepia-light)" }}>{prof.name.charAt(0)}</span>
                   )}
@@ -710,7 +685,6 @@ export default function Album() {
              </div>
           </div>
         )}
-
       </div>
     </div>
   );

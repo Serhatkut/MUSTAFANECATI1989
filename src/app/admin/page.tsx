@@ -107,13 +107,14 @@ export default function AdminPanel() {
                 <th style={{ padding: "1rem 1.5rem", color: "var(--navy-blue)", fontWeight: "600" }}>Ad Soyad</th>
                 <th style={{ padding: "1rem 1.5rem", color: "var(--navy-blue)", fontWeight: "600" }}>E-posta</th>
                 <th style={{ padding: "1rem 1.5rem", color: "var(--navy-blue)", fontWeight: "600" }}>Şehir</th>
+                <th style={{ padding: "1rem 1.5rem", color: "var(--navy-blue)", fontWeight: "600" }}>Durum</th>
                 <th style={{ padding: "1rem 1.5rem", color: "var(--navy-blue)", fontWeight: "600", textAlign: "right" }}>İşlemler</th>
               </tr>
             </thead>
             <tbody>
               {alumni.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: "2rem", textAlign: "center", color: "var(--text-muted)" }}>
+                  <td colSpan={6} style={{ padding: "2rem", textAlign: "center", color: "var(--text-muted)" }}>
                     Henüz kayıt bulunmuyor.
                   </td>
                 </tr>
@@ -134,6 +135,19 @@ export default function AdminPanel() {
                     <td style={{ padding: "1rem 1.5rem", fontWeight: "500" }}>{person.fullName || "İsimsiz"}</td>
                     <td style={{ padding: "1rem 1.5rem", color: "var(--text-muted)" }}>{person.email || "-"}</td>
                     <td style={{ padding: "1rem 1.5rem" }}>{person.location || "-"}</td>
+                    <td style={{ padding: "1rem 1.5rem" }}>
+                      <span style={{ 
+                        padding: "0.25rem 0.5rem", 
+                        borderRadius: "4px", 
+                        fontSize: "0.75rem",
+                        fontWeight: "600",
+                        backgroundColor: person.status === "draft" ? "#FFFBE6" : "#F6FFED",
+                        color: person.status === "draft" ? "#D48806" : "#52C41A",
+                        border: `1px solid ${person.status === "draft" ? "#FFE58F" : "#B7EB8F"}`
+                      }}>
+                        {person.status === "draft" ? "Taslak" : "Yayında"}
+                      </span>
+                    </td>
                     <td style={{ padding: "1rem 1.5rem", textAlign: "right" }}>
                       <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
                         <Link 
