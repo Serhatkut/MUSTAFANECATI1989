@@ -51,7 +51,9 @@ function KatilimFormContent() {
       photoUsage: false,
       dataUsage: false,
       mapVisibility: false,
-    }
+    },
+    personalPhotos: [] as { file?: File; url: string }[],
+    archivePhotos: [] as { file?: File; url: string }[],
   });
 
   useEffect(() => {
@@ -366,8 +368,6 @@ function KatilimFormContent() {
                   // Clear draft on successful submission
                   localStorage.removeItem("katilimDraft");
                   setSaveStatus("saved");
-                  setIsSubmitted(true);
-eStatus("saved");
                   setIsSubmitted(true);
                 } catch (e: any) {
                   console.error("Error adding/updating document: ", e);
