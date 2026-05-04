@@ -11,18 +11,48 @@ import { db } from "@/lib/firebase";
 const dummyProfiles = [
   {
     id: "dummy1",
-    name: "Ahmet Yılmaz",
+    name: "Caner Öz",
     nickname: "Atom Karınca",
     memory: "Beslenme saatlerinde sobada kestane pişirdiğimiz o soğuk kış günlerini hiç unutamıyorum. Öğretmenimiz derse girdiğinde sınıfın içi mis gibi kestane kokardı...",
     location: "İstanbul, Türkiye",
     profession: "Mimar",
     hobbies: "Doğa Yürüyüşü, Kampçılık",
-    social: "@ahmetyilmaz",
+    social: "@caneroz",
     bio: "\"Yıllar çok çabuk geçti. Üniversiteden sonra kendi mimarlık ofisimi açtım. Ailemle vakit geçirmeyi ve hafta sonları kampa gitmeyi çok seviyorum. O günkü samimi dostluklarımızın sıcaklığını hala kalbimde hissediyorum.\"",
     teacherNote: "\"Üzerimde emeğiniz çok büyük öğretmenim, okumayı bana sevdirmiştiniz. Ellerinizden öperim.\"",
-    teacherReply: "\"Canım öğrencim Ahmet, o bitmek bilmeyen enerjinle sınıfa hep neşe katardın. Mimarlık mesleğinde çok başarılı olduğunu duymak beni gururlandırdı. Yolun hep açık olsun.\"",
+    teacherReply: "\"Canım öğrencim Caner, o bitmek bilmeyen enerjinle sınıfa hep neşe katardın. Mimarlık mesleğinde çok başarılı olduğunu duymak beni gururlandırdı. Yolun hep açık olsun.\"",
     oldPhotoUrl: "/demo/caner_child.png",
     currentPhotoUrl: "/demo/caner_now.png"
+  },
+  {
+    id: "dummy2",
+    name: "Mehmet Can",
+    nickname: "Profesör",
+    memory: "Matematik yarışmasında birinci olduğumuzda tüm sınıfça bahçede kutlama yapmıştık. O günkü gururumu hiç unutamam.",
+    location: "İzmir, Türkiye",
+    profession: "Yazılım Mühendisi",
+    hobbies: "Fotoğrafçılık, Satranç",
+    social: "@mehmetcan89",
+    bio: "İzmir'de yaşıyorum. Bilgisayar mühendisi olarak çalışıyorum. Okul yıllarındaki o saf dostlukları hep özlüyorum. Boş zamanlarımda fotoğrafçılıkla ilgileniyorum.",
+    teacherNote: "Hocam, bize öğrettiğiniz her şey için teşekkürler. Sizi hiç unutmadık.",
+    teacherReply: "\"Sevgili öğrencim Mehmet, seninle gurur duyuyorum...\"",
+    oldPhotoUrl: "/demo/mehmet_child.png",
+    currentPhotoUrl: "/demo/mehmet_now.png"
+  },
+  {
+    id: "dummy3",
+    name: "Zeynep Demir",
+    nickname: "Çalıkuşu",
+    memory: "23 Nisan törenlerinde kırmızı elbisemle şiir okuduğum anı hiç unutamıyorum. Kalbim küt küt atıyordu ama Yurdanur öğretmenim bana göz kırpınca rahatlamıştım.",
+    location: "Ankara, Türkiye",
+    profession: "Öğretmen",
+    hobbies: "Resim, Keman",
+    social: "@zeynepdemir_egitim",
+    bio: "Ankara'da öğretmenlik yapıyorum. Tıpkı Yurdanur öğretmenimiz gibi ben de çocuklara ışık olmaya çalışıyorum. İki çocuk annesiyim.",
+    teacherNote: "Sizin yolunuzdan ilerliyorum öğretmenim. Sabrınız ve sevginiz için minnettarım.",
+    teacherReply: "\"Canım Zeynep, meslektaşım olman beni çok mutlu etti...\"",
+    oldPhotoUrl: "/demo/zeynep_child.png",
+    currentPhotoUrl: "/demo/zeynep_now.png"
   }
 ];
 
@@ -57,7 +87,7 @@ export default function Album() {
             social: data.socialMedia || "-",
             bio: data.bio || "-",
             teacherNote: data.messageToFriends || "-",
-            teacherReply: "\"Sevgili öğrencim, seni tekrar görmek ne güzel...\"",
+            teacherReply: data.teacherReply || "\"Sevgili öğrencim, seni tekrar görmek ne güzel...\"",
             oldPhotoUrl: data.oldPhotoUrl || null,
             currentPhotoUrl: data.currentPhotoUrl || null,
           });
@@ -66,7 +96,7 @@ export default function Album() {
         if (fetchedProfiles.length > 0) {
           setProfiles(fetchedProfiles);
         } else {
-          setProfiles(dummyProfiles); // Fallback to dummy if empty
+          setProfiles(dummyProfiles);
         }
 
         // Also fetch archive photos for the book
@@ -80,6 +110,33 @@ export default function Album() {
 
       } catch (error) {
         console.error("Firebase'den veriler çekilirken hata:", error);
+        // If order fails (e.g. missing index), try without order
+        try {
+          const simpleQ = query(collection(db, "alumni"));
+          const simpleSnapshot = await getDocs(simpleQ);
+          const simpleProfiles: any[] = [];
+          simpleSnapshot.forEach(doc => {
+            const data = doc.data();
+            simpleProfiles.push({
+              id: doc.id,
+              name: data.fullName || "İsimsiz Mezun",
+              nickname: data.nickname || "-",
+              memory: data.schoolMemory || "-",
+              location: data.location || "-",
+              profession: data.profession || "-",
+              hobbies: data.hobbies || "-",
+              social: data.socialMedia || "-",
+              bio: data.bio || "-",
+              teacherNote: data.messageToFriends || "-",
+              teacherReply: data.teacherReply || "\"Sevgili öğrencim, seni tekrar görmek ne güzel...\"",
+              oldPhotoUrl: data.oldPhotoUrl || null,
+              currentPhotoUrl: data.currentPhotoUrl || null,
+            });
+          });
+          if (simpleProfiles.length > 0) setProfiles(simpleProfiles);
+        } catch (innerError) {
+          console.error("Fallback fetch failed:", innerError);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -89,6 +146,7 @@ export default function Album() {
   }, []);
 
   const profile = profiles[currentIndex] || dummyProfiles[0];
+
 
   const exportPDF = async () => {
     if (!albumRef.current) return;
